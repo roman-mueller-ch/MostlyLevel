@@ -30,7 +30,7 @@ The owner's first 3D-printed case covered roughly the top 9 pixel rows of the di
 
 ## Sensor interface in source
 
-`ble_scan.py` and the app's `ble_read.py` client target BLE address `F0:A0:7A:DB:7D:45`. The client listens for notifications on UUID `0000ffe4-0000-1000-8000-00805f9a34fb` and writes commands using the discovered `FFE9` characteristic. The code names the sensor WT901BLE67; the scanner prints WT901BLECL. These labels have not been reconciled against a device label or datasheet.
+`ble_scan.py` and the app's `ble_read.py` client target BLE address `F0:A0:7A:DB:7D:45`. The client listens for notifications on UUID `0000ffe4-0000-1000-8000-00805f9a34fb` and writes commands using the discovered `FFE9` characteristic. The code names the sensor WT901BLE67; the scanner prints WT901BLECL. These labels have not been reconciled against a datasheet. The owner's photo of 2026-12-22 shows the sensor's case labelled WT9011DCL.
 
 The owner tested `sensor.request_power_read()` against the connected unit. It returned `55 71 64 00 81 01 ... E8 03`; the diagnostic decoded the power value `0x0181` (385) as 3.85 V. The Android app showed 60% at the same time. The dashboard now polls this register once per minute and shows a percentage in the top bar. Percentage bands are taken from a related WT9011DCL-BT50 protocol table; 385 maps to 60%, matching the one reported app observation. Other battery levels on this exact unit have not been checked.
 

@@ -89,5 +89,18 @@
   "source_wt901_hint": "Mounted in the van, calibrated once",
   "source_phone": "This phone",
   "source_phone_hint": "No extra hardware",
-  "source_phone_placement": "Lay the phone flat, screen up, with its top toward the front of the van. Put it in the same spot every time and calibrate there once."
+  "source_phone_placement": "Lay the phone flat, screen up, with its top toward the front of the van. Put it in the same spot every time and calibrate there once.",
+  "navigation": "Navigation",
+  "navigation_hint": "Shows Google Maps turn-by-turn directions on the MostlyLevel display while you navigate.",
+  "navigation_access_on": "Notification access: on",
+  "navigation_access_off": "Allow notification access",
+  "navigation_send": "Send to display",
+  "navigation_link_idle": "Waiting for a route",
+  "navigation_link_searching": "Searching for the display…",
+  "navigation_link_connecting": "Connecting to the display…",
+  "navigation_link_connected": "Connected to the display",
+  "navigation_link_no_bluetooth": "Bluetooth is off or not allowed",
+  "navigation_record": "Record notifications",
+  "navigation_record_hint": "For troubleshooting. Records street names and destinations on this phone.",
+  "navigation_delete": "Delete records"
 }

@@ -28,6 +28,8 @@ from config import (
     SENSOR_WRITE_UUID,
 )
 
+# Events 1-3 (central connect, disconnect, write) belong to the server.
+_IRQ_LAST_SERVER_EVENT = 3
 _IRQ_SCAN_RESULT = 5
 _IRQ_SCAN_DONE = 6
 _IRQ_PERIPHERAL_CONNECT = 7
@@ -156,6 +158,9 @@ class WT901BLEClient:
     def __init__(self):
         self.ble = bluetooth.BLE()
         self.ble.active(True)
+        # Receives the events in which this board is the peripheral (nav.py);
+        # BLE has a single callback.
+        self.server = None
 
         self.conn_handle = None
         self.notify_handle = None
@@ -321,7 +326,11 @@ class WT901BLEClient:
         self.failed_recoveries = 0
 
     def _irq(self, event, data):
-        if event == _IRQ_SCAN_RESULT:
+        if event <= _IRQ_LAST_SERVER_EVENT:
+            if self.server is not None:
+                self.server.irq(event, data)
+
+        elif event == _IRQ_SCAN_RESULT:
             addr_type, addr, adv_type, rssi, adv_data = data
             # Most results are other devices: reject them on the first byte,
             # before allocating anything (scan results arrive in bursts).

@@ -23,6 +23,7 @@ class BLE:
         self.calls = []
         self.handler = None
         self.is_active = False
+        self.written = {}
         fakehw.ble = self
 
     def active(self, value=None):
@@ -32,6 +33,22 @@ class BLE:
 
     def irq(self, handler):
         self.handler = handler
+
+    def config(self, **settings):
+        self.calls.append(("config", settings))
+
+    def gatts_register_services(self, services):
+        self.calls.append(("register_services", services))
+        return ((40,),)
+
+    def gatts_set_buffer(self, handle, length, append=False):
+        self.calls.append(("set_buffer", handle, length, append))
+
+    def gatts_read(self, handle):
+        return self.written.pop(handle, b"")
+
+    def gap_advertise(self, interval_us, adv_data=None, resp_data=None):
+        self.calls.append(("advertise", interval_us, adv_data, resp_data))
 
     def gap_scan(self, duration_ms, *args):
         self.calls.append(("gap_scan", duration_ms) + tuple(args))

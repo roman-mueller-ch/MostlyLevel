@@ -17,6 +17,17 @@ SENSOR_SCAN_WINDOW_US = 30000
 SENSOR_SCAN_ACTIVE = False
 SENSOR_POWER_READ_COMMAND = bytes((0xFF, 0xAA, 0x27, SENSOR_POWER_REGISTER, 0x00))
 
+# Turn-by-turn directions from the phone app (nav.py). The app uses the same
+# UUIDs and icon size (mobile/modules/nav-link). First run on the board 2026-12-22.
+NAV_DEVICE_NAME = "MostlyLevel"
+NAV_SERVICE_UUID = "6d6c0001-5e7a-4c3b-9f1d-2a8b7c4e9d10"
+NAV_WRITE_UUID = "6d6c0002-5e7a-4c3b-9f1d-2a8b7c4e9d10"
+NAV_ADVERTISE_INTERVAL_US = 250000
+NAV_MTU = 247
+NAV_ICON_SIZE = 96
+# How long the last directions stay after the phone disconnects.
+NAV_LOST_TIMEOUT_MS = 15000
+
 # Fixed assumptions used by the current sensor packet decoder.
 SENSOR_PACKET_HEADER = 0x55
 SENSOR_ATTITUDE_PACKET_TYPE = 0x61

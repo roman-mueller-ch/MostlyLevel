@@ -27,5 +27,7 @@
   "roll_short": "R",
   "nav_attitude": "ASSIETTE",
   "tab_van": "FOURGON",
-  "tab_horizon": "HORIZON"
+  "tab_horizon": "HORIZON",
+  "nav_route": "NAVI",
+  "warning_phone_lost": "TÉLÉPHONE PERDU"
 }

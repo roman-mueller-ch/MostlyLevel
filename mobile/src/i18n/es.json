@@ -89,5 +89,18 @@
   "source_wt901_hint": "Fijo en el vehículo, calibrado una vez",
   "source_phone": "Este teléfono",
   "source_phone_hint": "Sin hardware adicional",
-  "source_phone_placement": "Coloca el teléfono plano, pantalla hacia arriba, con la parte superior hacia la parte delantera. Ponlo siempre en el mismo sitio y calibra allí una vez."
+  "source_phone_placement": "Coloca el teléfono plano, pantalla hacia arriba, con la parte superior hacia la parte delantera. Ponlo siempre en el mismo sitio y calibra allí una vez.",
+  "navigation": "Navegación",
+  "navigation_hint": "Muestra las indicaciones de Google Maps en la pantalla MostlyLevel mientras navegas.",
+  "navigation_access_on": "Acceso a notificaciones: activado",
+  "navigation_access_off": "Permitir acceso a notificaciones",
+  "navigation_send": "Enviar a la pantalla",
+  "navigation_link_idle": "Esperando una ruta",
+  "navigation_link_searching": "Buscando la pantalla…",
+  "navigation_link_connecting": "Conectando con la pantalla…",
+  "navigation_link_connected": "Conectado a la pantalla",
+  "navigation_link_no_bluetooth": "Bluetooth desactivado o no permitido",
+  "navigation_record": "Grabar notificaciones",
+  "navigation_record_hint": "Para diagnóstico. Guarda nombres de calles y destinos en este teléfono.",
+  "navigation_delete": "Borrar grabaciones"
 }
