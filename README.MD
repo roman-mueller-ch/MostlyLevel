@@ -42,6 +42,7 @@
 - **Four languages**: English, German, French, Spanish, switchable on the device (hold the language button); the choice survives restarts.
 - **Sensor status**: live, stale, or disconnected state and the sensor's battery level in the header, with clear warnings when data is missing.
 - **Robust for long runs**: automatic Bluetooth reconnection and recovery, and the app restarts the board after repeated errors instead of freezing with a stale "level" picture.
+- **Navigation** (first version, tried with a simulated drive, not yet on the road): while Google Maps navigates on the Android phone, a NAV page shows its turn arrow, instruction, and arrival time, sent by the [app](mobile/README.md#navigation) over Bluetooth.
 - **Flicker-free drawing**: pages are composited off-screen in strips and sent to the display in one transfer per strip.
 
 ### Android app

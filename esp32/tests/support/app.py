@@ -9,6 +9,7 @@ SRC = pathlib.Path(__file__).resolve().parents[2] / "src"
 TEXTS = pathlib.Path(__file__).resolve().parents[3] / "shared" / "i18n"
 SRC_MODULES = (
     "config",
+    "nav",
     "i18n",
     "graphics",
     "compositor",

@@ -6,6 +6,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg from 'react-native-svg';
 
+import NavLink, { NavLinkStatus } from '../../modules/nav-link';
 import { BODY_COLOURS, CAMPERS, CamperKey, CAMPER_KEYS, colourHex } from '../campers';
 import { Art, ArtDefs } from '../components/VanArt';
 import { LANGUAGES, SENSOR_NAME_PREFIX } from '../config';
@@ -110,6 +111,8 @@ export default function SettingsScreen() {
         </Section>
 
         <DimensionsSection />
+
+        {NavLink && <NavSection link={NavLink} />}
       </ScrollView>
     </View>
   );
@@ -275,6 +278,54 @@ function NumberField({ label, value, onChange }: { label: string; value: number;
         <Text style={styles.unit}>mm</Text>
       </View>
     </View>
+  );
+}
+
+/** Google Maps directions on the display (modules/nav-link). */
+function NavSection({ link }: { link: NonNullable<typeof NavLink> }) {
+  const { t } = useSettings();
+  const [status, setStatus] = useState<NavLinkStatus>(() => link.status());
+
+  useEffect(() => {
+    const interval = setInterval(() => setStatus(link.status()), 1000);
+    return () => clearInterval(interval);
+  }, [link]);
+
+  const toggle = (label: TextKey, value: boolean, set: (on: boolean) => void) => (
+    <View style={styles.switchRow}>
+      <Text style={styles.fieldLabel}>{t(label)}</Text>
+      <Switch
+        value={value}
+        onValueChange={(on) => {
+          set(on);
+          setStatus(link.status());
+        }}
+        trackColor={{ true: colours.accent }}
+        accessibilityLabel={t(label)}
+      />
+    </View>
+  );
+
+  return (
+    <Section title={t('navigation')}>
+      <Text style={styles.cardHint}>{t('navigation_hint')}</Text>
+      <Pressable
+        onPress={() => link.openAccessSettings()}
+        style={[styles.button, status.access && styles.buttonActive]}
+        accessibilityRole="button"
+      >
+        <Text style={styles.buttonText}>{t(status.access ? 'navigation_access_on' : 'navigation_access_off')}</Text>
+      </Pressable>
+      {toggle('navigation_send', status.send, (on) => link.setSend(on))}
+      {status.send && <Text style={styles.cardHint}>{t(`navigation_link_${status.link}` as TextKey)}</Text>}
+      {toggle('navigation_record', status.record, (on) => link.setRecord(on))}
+      <Text style={styles.cardHint}>{`${t('navigation_record_hint')} (${status.count})`}</Text>
+      {status.count > 0 && (
+        <Pressable onPress={() => link.clearRecords()} style={styles.linkButton} accessibilityRole="button">
+          <Text style={styles.link}>{t('navigation_delete')}</Text>
+        </Pressable>
+      )}
+    </Section>
   );
 }
 

@@ -18,6 +18,20 @@ A React Native (Expo) app with the same functionality as the ESP32 display in [`
 
 Differences from the ESP32, by design: the vans and horizon are smoothed between samples (readouts and lifts are not); the language is changed in settings or with the button next to CALIBRATE by a single tap; camper type, colour, dimensions, and the sensor are chosen in the app instead of `config.py`.
 
+## Navigation
+
+While Google Maps navigates, the app can show its turn-by-turn directions on the ESP32 display: the turn arrow, the instruction, and the arrival time. It reads Maps' notification natively, so it works with the screen locked. Tried on 2026-12-22 (Pixel 8a) with a simulated drive (fake GPS positions): arrows, distance, instruction, and arrival time followed Maps on the display. Not yet tried on the road.
+
+1. Install the release build, which runs without the bundler: `npx expo run:android --variant release`.
+2. In Settings › Navigation, allow notification access. Bluetooth permission is the one the app already asks for to reach the sensor.
+3. Start navigation in Google Maps. The display switches to its NAV page.
+
+What Maps' notification holds (owner's Pixel 8a, English, 2026-12-22): the instruction as the title, "Arrive 18:27" as the sub text, and the arrow as a black-on-transparent large icon. While moving, the title starts with the distance ("130 m · Merge onto …", "1.6 km · Turn right onto …") and the short text repeats it; standing at the start, or right at a turn, there is none. The distance is shown large.
+
+For troubleshooting, **Record notifications** writes Maps' notifications to a file, including street names and destinations. Fetch it with `adb pull /sdcard/Android/data/io.github.roman_mueller_ch.mostlylevel/files/nav-link <folder outside the repository>`.
+
+The message format has Kotlin unit tests: `cd android && ./gradlew :nav-link:testDebugUnitTest` (not run in CI).
+
 ## Layout
 
 | Path | Contents |
@@ -27,6 +41,7 @@ Differences from the ESP32, by design: the vans and horizon are smoothed between
 | `src/sensor/client.ts` | BLE client state machine with the ESP32's recovery rules, behind a transport interface |
 | `src/sensor/bleManagerTransport.ts` | The transport on `react-native-ble-manager` |
 | `src/sensor/phone.ts` | The phone's accelerometer as attitude source: gravity to pitch/roll, low-pass filter |
+| `modules/nav-link/` | Native Android code: reads Google Maps' notification and sends directions to the display |
 | `src/levelling.ts` | Axis mapping, level reference, corner lifts, wedge ranking, hysteresis, van tilt (port of `app.py`) |
 | `src/campers.ts` | Camper types, typical dimensions, colours |
 | `src/vanArt.ts` | The camper drawings as data (side, rear, top), generated; drawn by `src/components/VanArt.tsx` |

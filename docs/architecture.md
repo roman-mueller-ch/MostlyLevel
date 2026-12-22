@@ -29,6 +29,8 @@ The decoder checks length and the first two bytes but has no checksum validation
 
 ## Reference implementation boundary
 
+Navigation (implemented; first run on the board 2026-12-22): `nav.py` registers a BLE service with one writable characteristic and advertises it. `ble_read.py` owns the single BLE callback and forwards the peripheral events to it. The callback only stores the message; the main loop draws the NAV page. The Android side is `mobile/modules/nav-link/`.
+
 `esp32/reference/esp32_s3_es3c28p/` is a separate ESP-IDF BSP with C source, component metadata, and headers for display, touch, LVGL, audio, and storage. No top-level ESP-IDF project configuration or integration with `esp32/src/` is present. Its documentation and code can inform investigation but do not establish active application behavior or the exact physical hardware.
 
 ## Configuration and verification gaps

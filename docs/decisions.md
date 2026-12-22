@@ -75,3 +75,20 @@ The display uses a virtual horizon with pitch/roll readouts, a pitch ladder, and
 8. Does the active board use the FT5x06 controller and reference BSP touch pin mapping (I2C GPIO 15/16, reset GPIO 18), and do raw touch coordinates match display coordinates?
 
 No unresolved question should be filled in by guessing; capture hardware observations or obtain project-owner direction and record the result here or in `hardware.md`.
+
+## Navigation display (2026-12-22)
+
+The owner asked whether MostlyLevel can show navigation, and chose to build turn-by-turn directions (arrow, distance, instruction) without first recording a drive.
+
+- Source: Google Maps' navigation notification, read by the Android app. No maps or routing of our own, so no route line or speed limit.
+- The phone sends Google's arrow as a 96 × 96 one-bit picture, so turn types need no recognising or drawing.
+- The ESP32 is the BLE peripheral for the phone while staying central to the sensor; the phone connects only while a route runs.
+- A NAV page and third menu button exist only while a route is active, keeping the larger two-button menu otherwise. Starting a route switches to it.
+- The board does not restart for a lost sensor while a route is shown.
+- No pairing: anything in radio range can write to the display. Accepted for the first version; revisit if it matters.
+
+Observed 2026-12-22, standing still (owner's photo and serial log): the board accepted the Pixel 8a while connected to the sensor, showed the arrow, instruction, and arrival time, and the sensor kept answering battery polls for the two minutes logged afterwards. Longer runs and reconnection are untested.
+
+Simulated drive 2026-12-22 (fake GPS positions on the phone, central Zurich): titles carried the distance as "130 m · instruction" or "1.6 km · instruction", and the display followed with Google's arrows. The route included a roundabout ("600 m · At the roundabout, take the 1st exit onto …").
+
+Open: behaviour on a real drive and over longer runs; reconnection; instructions too long for four lines; other Maps languages.

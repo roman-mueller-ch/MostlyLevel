@@ -7,6 +7,7 @@ pass at a time against fake hardware.
 from ili9341 import ILI9341
 from graphics import Graphics, BLACK, WHITE, CYAN, YELLOW, GREEN, GREY, RED
 from ble_read import WT901BLEClient
+from nav import NavServer
 from touch import TouchInput
 from compositor import Bitmap, DisplayList, StripRenderer
 import vans
@@ -24,6 +25,7 @@ from config import (
     LEVEL_FRAME_RELEASE_THRESHOLD_DEG,
     LEVEL_FRAME_THRESHOLD_DEG,
     LONG_PRESS_MS,
+    NAV_ICON_SIZE,
     PITCH_PIXELS_PER_DEGREE,
     NO_WEDGE_NEEDED_THRESHOLD_CM,
     REAR_TRACK_MM,
@@ -62,6 +64,10 @@ NAV_Y = HEADER_Y + 21
 NAV_HEIGHT = 24
 NAV_BUTTON_X = (4, 124)
 NAV_BUTTON_WIDTH = 112
+# While directions are shown there is a third button, for the NAV page.
+NAV_BUTTON_X_ROUTE = (4, 83, 162)
+NAV_BUTTON_WIDTH_ROUTE = 74
+NAV_SCREEN = 2
 HORIZON_TOP = NAV_Y + NAV_HEIGHT + 2
 HORIZON_BOTTOM = HEIGHT - 1
 HORIZON_CENTER_X = WIDTH // 2
@@ -113,6 +119,11 @@ screen_graphics = None
 page_renderer = None
 sensor = None
 touch = None
+navigation = None
+# What the screen last showed of `navigation`, and where to go when it ends.
+nav_revision = 0
+nav_was_active = False
+nav_return_screen = 0
 
 
 def create_page_renderer():
@@ -228,14 +239,24 @@ def draw_button_row(y, xs, width, labels, selected):
         g.text(x + (width - text_width) // 2, text_y, label, WHITE, scale=scale)
 
 
+def route_active():
+    return navigation is not None and navigation.active
+
+
+def menu_buttons():
+    """Return the menu's x positions, button width, and labels."""
+    labels = (t("nav_attitude"), t("nav_levelling"))
+    if route_active():
+        return NAV_BUTTON_X_ROUTE, NAV_BUTTON_WIDTH_ROUTE, labels + (t("nav_route"),)
+    return NAV_BUTTON_X, NAV_BUTTON_WIDTH, labels
+
+
 def draw_navigation():
-    draw_button_row(
-        NAV_Y,
-        NAV_BUTTON_X,
-        NAV_BUTTON_WIDTH,
-        (t("nav_attitude"), t("nav_levelling")),
-        active_screen,
-    )
+    """Draw the menu row."""
+    xs, width, labels = menu_buttons()
+    # The row changes width when a route starts or ends.
+    g.fill_rect(0, NAV_Y, WIDTH, NAV_HEIGHT, BLACK)
+    draw_button_row(NAV_Y, xs, width, labels, active_screen)
 
 
 
@@ -617,6 +638,105 @@ def draw_sensor_warning(state, message=None):
     if page_renderer is not None:
         # The warning covers part of the composited region.
         page_renderer.invalidate()
+
+
+# NAV page: arrow, distance, instruction, and arrival time.
+ROUTE_ICON_Y = HORIZON_TOP + 8
+ROUTE_DISTANCE_Y = ROUTE_ICON_Y + NAV_ICON_SIZE + 10
+ROUTE_LINE_HEIGHT = 22
+ROUTE_LINE_CHARS = 19  # At scale 2.
+ROUTE_LINES = 4  # Fits above the arrival time, with a distance too.
+ROUTE_ARRIVAL_Y = HEIGHT - 26
+
+
+def wrap_words(text, width, limit):
+    """Split text into at most `limit` lines of `width` characters."""
+    lines = []
+    line = ""
+    for word in text.split():
+        while len(word) > width:  # A very long street name.
+            if line:
+                lines.append(line)
+                line = ""
+            lines.append(word[:width])
+            word = word[width:]
+        if not line:
+            line = word
+        elif len(line) + 1 + len(word) <= width:
+            line += " " + word
+        else:
+            lines.append(line)
+            line = word
+    if line:
+        lines.append(line)
+    return lines[:limit]
+
+
+def draw_large_text(y, text, colour, scale):
+    text = text[:WIDTH // (6 * scale)]
+    g.text((WIDTH - (len(text) * 6 - 1) * scale) // 2, y, text, colour, scale=scale)
+
+
+def route_icon_picture(icon):
+    """The arrow as a Bitmap; rebuilt only when the bytes change."""
+    global route_icon_cache
+    if route_icon_cache is None or route_icon_cache[0] != icon:
+        picture = Bitmap(NAV_ICON_SIZE, NAV_ICON_SIZE, [None, WHITE], pixels=icon)
+        route_icon_cache = (icon, picture)
+    return route_icon_cache[1]
+
+
+route_icon_cache = None
+
+
+def draw_route_content():
+    g.fill_rect(0, HORIZON_TOP, WIDTH, HEIGHT - HORIZON_TOP, BLACK)
+    distance, instruction, arrival = navigation.text
+    if navigation.icon is not None:
+        g.bitmap(
+            (WIDTH - NAV_ICON_SIZE) // 2,
+            ROUTE_ICON_Y,
+            route_icon_picture(navigation.icon),
+        )
+    y = ROUTE_DISTANCE_Y
+    if distance:
+        draw_large_text(y, distance, WHITE, 4)
+        y += 44
+    for line in wrap_words(instruction, ROUTE_LINE_CHARS, ROUTE_LINES):
+        draw_large_text(y, line, WHITE, 2)
+        y += ROUTE_LINE_HEIGHT
+    if navigation.lost:
+        draw_large_text(ROUTE_ARRIVAL_Y, t("warning_phone_lost"), YELLOW, 2)
+    else:
+        draw_large_text(ROUTE_ARRIVAL_Y, arrival, CYAN, 2)
+
+
+def draw_route_page(force=False):
+    if not compositing():
+        draw_route_content()
+        return
+    if force:
+        page_renderer.invalidate()
+    page_renderer.render(record_items(draw_route_content))
+
+
+def update_route(state):
+    """Show what changed in the directions: start, update, or end."""
+    global active_screen, nav_was_active, nav_return_screen
+    started = navigation.active and not nav_was_active
+    ended = nav_was_active and not navigation.active
+    nav_was_active = navigation.active
+    if started:
+        nav_return_screen = active_screen
+        active_screen = NAV_SCREEN
+        draw_dashboard(sensor.latest, state)
+    elif ended:
+        if active_screen == NAV_SCREEN:
+            active_screen = nav_return_screen
+        draw_dashboard(sensor.latest, state)
+    elif navigation.active and active_screen == NAV_SCREEN:
+        gc.collect()
+        draw_route_page()
 
 
 def horizon_geometry(pitch_deg, roll_deg):
@@ -1075,9 +1195,12 @@ def draw_dashboard(values, state):
             state == "LIVE" and display_values is not None and level_frame_active
         )
         draw_horizon_page(pitch, roll, display_values, level, force=True)
+    elif active_screen == NAV_SCREEN:
+        draw_route_page(force=True)
     else:
         draw_corner_heights(values)
-    if state != "LIVE":
+    # Directions do not depend on the sensor; the header still shows its state.
+    if state != "LIVE" and active_screen != NAV_SCREEN:
         draw_sensor_warning(state)
 
 
@@ -1086,8 +1209,9 @@ def touch_screen_at(point):
         return None
     x, y = point
     if NAV_Y <= y < NAV_Y + NAV_HEIGHT:
-        for index, button_x in enumerate(NAV_BUTTON_X):
-            if button_x <= x < button_x + NAV_BUTTON_WIDTH:
+        xs, width, _ = menu_buttons()
+        for index, button_x in enumerate(xs):
+            if button_x <= x < button_x + width:
                 return index
     return None
 
@@ -1193,7 +1317,7 @@ touch_was_down = False
 
 def setup():
     """Create the display, strip buffer, sensor client, and touch reader."""
-    global lcd, g, screen_graphics, page_renderer, sensor, touch
+    global lcd, g, screen_graphics, page_renderer, sensor, touch, navigation
     global pitch_zero, roll_zero
 
     print("Starting MostlyLevel dashboard")
@@ -1213,6 +1337,13 @@ def setup():
 
     pitch_zero, roll_zero = load_level_reference()
     i18n.start()
+    try:
+        navigation = NavServer(sensor.ble)
+        navigation.start()
+        sensor.server = navigation
+    except Exception as exc:
+        navigation = None
+        print("Navigation unavailable:", exc)
     sensor.start()
 
 
@@ -1221,10 +1352,13 @@ def step():
     global last_battery_request_ms, last_battery_percent, last_state
     global last_attitude, last_level, last_render_ms, screen_initialized
     global level_frame_active, active_screen, corner_view, attitude_view, touch
-    global touch_was_down
+    global touch_was_down, nav_revision
 
     sensor.maintain()
-    if sensor.failed_recoveries >= SENSOR_RECOVERY_RESET_COUNT:
+    if navigation is not None:
+        navigation.maintain()
+    # A restart would drop the directions, so it waits until a route ends.
+    if sensor.failed_recoveries >= SENSOR_RECOVERY_RESET_COUNT and not route_active():
         print("Sensor link did not recover; restarting the board.")
         machine.reset()
 
@@ -1280,7 +1414,7 @@ def step():
                 last_attitude = attitude
                 last_level = level_frame_active
                 last_render_ms = time.ticks_ms()
-            elif state_changed:
+            elif state_changed and active_screen != NAV_SCREEN:
                 # The red warning frame covers the green one completely.
                 level_frame_active = False
                 last_level = False
@@ -1297,7 +1431,7 @@ def step():
         level_frame_active = level_now
         if state == "LIVE" and sensor.latest is not None and (
             attitude_changed(attitude, last_attitude) or level_now != last_level
-        ) and (
+        ) and active_screen != NAV_SCREEN and (
             last_render_ms == 0
             or time.ticks_diff(now, last_render_ms) >= RENDER_INTERVAL_MS
         ):
@@ -1314,6 +1448,10 @@ def step():
             last_attitude = attitude
             last_level = level_now
             last_render_ms = time.ticks_ms()
+
+    if navigation is not None and navigation.revision != nav_revision:
+        nav_revision = navigation.revision
+        update_route(state)
 
     if touch is not None:
         try:
@@ -1333,7 +1471,7 @@ def step():
                     if selected_view is not None and selected_view != corner_view:
                         corner_view = selected_view
                         draw_dashboard(sensor.latest, state)
-                else:
+                elif active_screen == 0:
                     selected_view = touch_corner_view_at(touch_point)
                     if selected_view is not None and selected_view != attitude_view:
                         attitude_view = selected_view

@@ -27,5 +27,7 @@
   "roll_short": "R",
   "nav_attitude": "ACTITUD",
   "tab_van": "FURGONETA",
-  "tab_horizon": "HORIZONTE"
+  "tab_horizon": "HORIZONTE",
+  "nav_route": "RUTA",
+  "warning_phone_lost": "SIN TELÉFONO"
 }

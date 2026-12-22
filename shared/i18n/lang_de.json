@@ -27,5 +27,7 @@
   "roll_short": "R",
   "nav_attitude": "LAGE",
   "tab_van": "FAHRZEUG",
-  "tab_horizon": "HORIZONT"
+  "tab_horizon": "HORIZONT",
+  "nav_route": "NAVI",
+  "warning_phone_lost": "TELEFON GETRENNT"
 }

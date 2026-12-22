@@ -29,7 +29,7 @@ for index, arg in enumerate(args[:-1]):
 """
 
 COMPILED = {
-    "app", "ble_read", "compositor", "graphics", "i18n", "ili9341", "screenshot", "touch",
+    "app", "ble_read", "compositor", "graphics", "i18n", "ili9341", "nav", "screenshot", "touch",
     "vans", "van_shapes",
 }
 TEXTS = ["lang_de.json", "lang_en.json", "lang_es.json", "lang_fr.json"]

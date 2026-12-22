@@ -27,5 +27,7 @@
   "roll_short": "R",
   "nav_attitude": "ATTITUDE",
   "tab_van": "VAN",
-  "tab_horizon": "HORIZON"
+  "tab_horizon": "HORIZON",
+  "nav_route": "NAV",
+  "warning_phone_lost": "PHONE LOST"
 }

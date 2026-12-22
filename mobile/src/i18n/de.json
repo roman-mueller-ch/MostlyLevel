@@ -89,5 +89,18 @@
   "source_wt901_hint": "Fest im Fahrzeug, einmal kalibriert",
   "source_phone": "Dieses Telefon",
   "source_phone_hint": "Keine zusätzliche Hardware",
-  "source_phone_placement": "Telefon flach hinlegen, Bildschirm nach oben, Oberkante zur Fahrzeugfront. Immer an dieselbe Stelle legen und dort einmal kalibrieren."
+  "source_phone_placement": "Telefon flach hinlegen, Bildschirm nach oben, Oberkante zur Fahrzeugfront. Immer an dieselbe Stelle legen und dort einmal kalibrieren.",
+  "navigation": "Navigation",
+  "navigation_hint": "Zeigt während der Navigation die Abbiegehinweise von Google Maps auf dem MostlyLevel-Display.",
+  "navigation_access_on": "Benachrichtigungszugriff: an",
+  "navigation_access_off": "Benachrichtigungszugriff erlauben",
+  "navigation_send": "An Display senden",
+  "navigation_link_idle": "Warte auf eine Route",
+  "navigation_link_searching": "Suche das Display…",
+  "navigation_link_connecting": "Verbinde mit dem Display…",
+  "navigation_link_connected": "Mit dem Display verbunden",
+  "navigation_link_no_bluetooth": "Bluetooth ist aus oder nicht erlaubt",
+  "navigation_record": "Benachrichtigungen aufzeichnen",
+  "navigation_record_hint": "Zur Fehlersuche. Speichert Straßennamen und Ziele auf diesem Telefon.",
+  "navigation_delete": "Aufzeichnungen löschen"
 }
