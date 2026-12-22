@@ -8,6 +8,7 @@ from ili9341 import ILI9341
 from graphics import Graphics, BLACK, WHITE, CYAN, YELLOW, GREEN, GREY, RED
 from ble_read import WT901BLEClient
 from nav import NavServer
+import route_view
 from touch import TouchInput
 from compositor import Bitmap, DisplayList, StripRenderer
 import vans
@@ -25,7 +26,6 @@ from config import (
     LEVEL_FRAME_RELEASE_THRESHOLD_DEG,
     LEVEL_FRAME_THRESHOLD_DEG,
     LONG_PRESS_MS,
-    NAV_ICON_SIZE,
     PITCH_PIXELS_PER_DEGREE,
     NO_WEDGE_NEEDED_THRESHOLD_CM,
     REAR_TRACK_MM,
@@ -117,6 +117,9 @@ lcd = None
 g = None
 screen_graphics = None
 page_renderer = None
+route_renderer = None
+# The NAV page covers the header and menu; they need clearing after it.
+route_on_screen = False
 sensor = None
 touch = None
 navigation = None
@@ -640,84 +643,22 @@ def draw_sensor_warning(state, message=None):
         page_renderer.invalidate()
 
 
-# NAV page: arrow, distance, instruction, and arrival time.
-ROUTE_ICON_Y = HORIZON_TOP + 8
-ROUTE_DISTANCE_Y = ROUTE_ICON_Y + NAV_ICON_SIZE + 10
-ROUTE_LINE_HEIGHT = 22
-ROUTE_LINE_CHARS = 19  # At scale 2.
-ROUTE_LINES = 4  # Fits above the arrival time, with a distance too.
-ROUTE_ARRIVAL_Y = HEIGHT - 26
-
-
-def wrap_words(text, width, limit):
-    """Split text into at most `limit` lines of `width` characters."""
-    lines = []
-    line = ""
-    for word in text.split():
-        while len(word) > width:  # A very long street name.
-            if line:
-                lines.append(line)
-                line = ""
-            lines.append(word[:width])
-            word = word[width:]
-        if not line:
-            line = word
-        elif len(line) + 1 + len(word) <= width:
-            line += " " + word
-        else:
-            lines.append(line)
-            line = word
-    if line:
-        lines.append(line)
-    return lines[:limit]
-
-
-def draw_large_text(y, text, colour, scale):
-    text = text[:WIDTH // (6 * scale)]
-    g.text((WIDTH - (len(text) * 6 - 1) * scale) // 2, y, text, colour, scale=scale)
-
-
-def route_icon_picture(icon):
-    """The arrow as a Bitmap; rebuilt only when the bytes change."""
-    global route_icon_cache
-    if route_icon_cache is None or route_icon_cache[0] != icon:
-        picture = Bitmap(NAV_ICON_SIZE, NAV_ICON_SIZE, [None, WHITE], pixels=icon)
-        route_icon_cache = (icon, picture)
-    return route_icon_cache[1]
-
-
-route_icon_cache = None
-
-
+# The NAV page fills the screen (route_view.py); a tap leaves it.
 def draw_route_content():
-    g.fill_rect(0, HORIZON_TOP, WIDTH, HEIGHT - HORIZON_TOP, BLACK)
-    distance, instruction, arrival = navigation.text
-    if navigation.icon is not None:
-        g.bitmap(
-            (WIDTH - NAV_ICON_SIZE) // 2,
-            ROUTE_ICON_Y,
-            route_icon_picture(navigation.icon),
-        )
-    y = ROUTE_DISTANCE_Y
-    if distance:
-        draw_large_text(y, distance, WHITE, 4)
-        y += 44
-    for line in wrap_words(instruction, ROUTE_LINE_CHARS, ROUTE_LINES):
-        draw_large_text(y, line, WHITE, 2)
-        y += ROUTE_LINE_HEIGHT
-    if navigation.lost:
-        draw_large_text(ROUTE_ARRIVAL_Y, t("warning_phone_lost"), YELLOW, 2)
-    else:
-        draw_large_text(ROUTE_ARRIVAL_Y, arrival, CYAN, 2)
+    route_view.draw(g, navigation, t("warning_phone_lost"))
 
 
 def draw_route_page(force=False):
-    if not compositing():
+    global route_on_screen
+    route_on_screen = True
+    if page_renderer is not None:
+        page_renderer.invalidate()
+    if not compositing() or route_renderer is None:
         draw_route_content()
         return
     if force:
-        page_renderer.invalidate()
-    page_renderer.render(record_items(draw_route_content))
+        route_renderer.invalidate()
+    route_renderer.render(record_items(draw_route_content))
 
 
 def update_route(state):
@@ -731,6 +672,7 @@ def update_route(state):
         active_screen = NAV_SCREEN
         draw_dashboard(sensor.latest, state)
     elif ended:
+        route_view.clear_cache()
         if active_screen == NAV_SCREEN:
             active_screen = nav_return_screen
         draw_dashboard(sensor.latest, state)
@@ -1182,8 +1124,13 @@ def set_level_reference(values):
 
 
 def draw_dashboard(values, state):
-    if not (compositing() and screen_initialized):
+    global route_on_screen
+    if active_screen == NAV_SCREEN:
+        draw_route_page(force=not route_on_screen)
+        return
+    if route_on_screen or not (compositing() and screen_initialized):
         g.clear(BLACK)
+        route_on_screen = False
     # Otherwise skip the clear, which would flash the screen black: the
     # header and navigation repaint themselves, the rows between them stay
     # black, and the compositor repaints the whole page area below.
@@ -1195,12 +1142,9 @@ def draw_dashboard(values, state):
             state == "LIVE" and display_values is not None and level_frame_active
         )
         draw_horizon_page(pitch, roll, display_values, level, force=True)
-    elif active_screen == NAV_SCREEN:
-        draw_route_page(force=True)
     else:
         draw_corner_heights(values)
-    # Directions do not depend on the sensor; the header still shows its state.
-    if state != "LIVE" and active_screen != NAV_SCREEN:
+    if state != "LIVE":
         draw_sensor_warning(state)
 
 
@@ -1317,7 +1261,7 @@ touch_was_down = False
 
 def setup():
     """Create the display, strip buffer, sensor client, and touch reader."""
-    global lcd, g, screen_graphics, page_renderer, sensor, touch, navigation
+    global lcd, g, screen_graphics, page_renderer, route_renderer, sensor, touch, navigation
     global pitch_zero, roll_zero
 
     print("Starting MostlyLevel dashboard")
@@ -1327,6 +1271,8 @@ def setup():
     g = Graphics(lcd)
     screen_graphics = g
     page_renderer = create_page_renderer()
+    if page_renderer is not None:
+        route_renderer = StripRenderer(lcd, 0, HEIGHT, page_renderer.rows, page_renderer.buffer)
     sensor = WT901BLEClient()
     try:
         touch = TouchInput()
@@ -1405,7 +1351,8 @@ def step():
     else:
         state_changed = state != last_state
         if state_changed:
-            draw_header(state)
+            if active_screen != NAV_SCREEN:
+                draw_header(state)
             last_state = state
             last_battery_percent = sensor.power_percent
             if state == "LIVE":
@@ -1419,7 +1366,7 @@ def step():
                 level_frame_active = False
                 last_level = False
                 draw_sensor_warning(state)
-        elif sensor.power_percent != last_battery_percent:
+        elif sensor.power_percent != last_battery_percent and active_screen != NAV_SCREEN:
             draw_header(state)
             last_battery_percent = sensor.power_percent
 
@@ -1458,6 +1405,9 @@ def step():
             touch_point = touch.read()
             if hold_target is not None:
                 update_hold(touch_point, now, state)
+            elif touch_point is not None and not touch_was_down and active_screen == NAV_SCREEN:
+                active_screen = nav_return_screen
+                draw_dashboard(sensor.latest, state)
             elif touch_point is not None and not touch_was_down:
                 selected_screen = touch_screen_at(touch_point)
                 held = held_button_at(touch_point)

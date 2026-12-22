@@ -84,6 +84,7 @@ The owner asked whether MostlyLevel can show navigation, and chose to build turn
 - The phone sends Google's arrow as a 96 × 96 one-bit picture, so turn types need no recognising or drawing.
 - The ESP32 is the BLE peripheral for the phone while staying central to the sensor; the phone connects only while a route runs.
 - A NAV page and third menu button exist only while a route is active, keeping the larger two-button menu otherwise. Starting a route switches to it.
+- The NAV page fills the screen, without header and menu (owner asked for a nicer UI, 2026-12-22); a tap leaves it. Its fonts are generated from Barlow. No map or speed limit: the notification has neither.
 - The board does not restart for a lost sensor while a route is shown.
 - No pairing: anything in radio range can write to the display. Accepted for the first version; revisit if it matters.
 
@@ -92,3 +93,5 @@ Observed 2026-12-22, standing still (owner's photo and serial log): the board ac
 Simulated drive 2026-12-22 (fake GPS positions on the phone, central Zurich): titles carried the distance as "130 m · instruction" or "1.6 km · instruction", and the display followed with Google's arrows. The route included a roundabout ("600 m · At the roundabout, take the 1st exit onto …").
 
 Open: behaviour on a real drive and over longer runs; reconnection; instructions too long for four lines; other Maps languages.
+
+Memory (measured on the board, 2026-12-22): Python's heap and the Bluetooth stack share the same RAM. With the NAV fonts in Python, starting Bluetooth after the app failed with `OSError: EIO` (white screen), and a route then hit `MemoryError`. So `main.py` starts Bluetooth first, font pixels are read from `nav_fonts.bin` a glyph at a time, and the arrow buffers are reserved at startup. After showing a test route, about 49 KB of Python heap and 11 KB of system heap were free: check memory before adding more. Unverified: whether this board has PSRAM that another firmware build could use.

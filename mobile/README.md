@@ -20,7 +20,7 @@ Differences from the ESP32, by design: the vans and horizon are smoothed between
 
 ## Navigation
 
-While Google Maps navigates, the app can show its turn-by-turn directions on the ESP32 display: the turn arrow, the instruction, and the arrival time. It reads Maps' notification natively, so it works with the screen locked. Tried on 2026-12-22 (Pixel 8a) with a simulated drive (fake GPS positions): arrows, distance, instruction, and arrival time followed Maps on the display. Not yet tried on the road.
+While Google Maps navigates, the app can show its turn-by-turn directions on the ESP32 display: the turn arrow, the distance, the instruction, route progress, and the arrival time. Tap the display to leave the page; its NAV button returns. It reads Maps' notification natively, so it works with the screen locked. Tried on 2026-12-22 (Pixel 8a) with a simulated drive (fake GPS positions): arrows, distance, instruction, and arrival time followed Maps on the display. Not yet tried on the road.
 
 1. Install the release build, which runs without the bundler: `npx expo run:android --variant release`.
 2. In Settings › Navigation, allow notification access. Bluetooth permission is the one the app already asks for to reach the sensor.

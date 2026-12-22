@@ -136,13 +136,14 @@ class DisplayList:
 class StripRenderer:
     """Composite a display list into rows top..bottom-1 of the LCD."""
 
-    def __init__(self, lcd, top, bottom, strip_rows):
+    def __init__(self, lcd, top, bottom, strip_rows, buffer=None):
+        """`buffer` lets a second region share another renderer's strip."""
         self.lcd = lcd
         self.top = top
         self.bottom = bottom
         self.rows = strip_rows
         self.width = lcd.WIDTH
-        self.buffer = bytearray(self.width * strip_rows * 2)
+        self.buffer = buffer or bytearray(self.width * strip_rows * 2)
         self.view = memoryview(self.buffer)
         self.framebuffer = framebuf.FrameBuffer(
             self.buffer, self.width, strip_rows, framebuf.RGB565

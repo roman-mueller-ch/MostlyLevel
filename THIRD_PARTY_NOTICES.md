@@ -14,6 +14,10 @@ BSD license, all text here must be included in any redistribution.
 
 The full header of `Adafruit_ILI9341.cpp` also reads, in part: "Adafruit invests time and resources providing this open source code, please support Adafruit and open-source hardware by purchasing products from Adafruit!"
 
+## Barlow — NAV page fonts
+
+`esp32/src/nav_fonts.py` holds glyphs rendered from Barlow (SemiBold and Bold) by `esp32/tools/make_nav_fonts.py`. Barlow is Copyright 2017 The Barlow Project Authors (<https://github.com/jpt/barlow>), licensed under the SIL Open Font License, Version 1.1 (<https://openfontlicense.org>).
+
 ## Adafruit GFX library — 5×7 font
 
 The `FONT` table in `esp32/src/graphics.py` is a 5×7 column bitmap font of the kind in Adafruit GFX's classic font, <https://github.com/adafruit/Adafruit-GFX-Library> (`glcdfont.c`). Of its original 43 glyphs, 26 are identical to the current `glcdfont.c` (compared on 2026-10-16); the others match variants of the same widely copied 5×7 font, so the exact source is not established. It is attributed to Adafruit as the likely origin. The comma and the accented capitals (`ACCENT_MARKS`, `ACCENTED`), added on 2026-10-16, are MostlyLevel's own. Adafruit GFX's license:

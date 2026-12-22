@@ -1,29 +1,28 @@
 package expo.modules.navlink
 
 import java.text.Normalizer
-import java.util.Locale
 
 /**
  * What goes to the display, as plain functions. The message format is the one
  * esp32/src/nav.py reads.
  */
 internal object NavFormat {
-  const val ICON_SIZE = 96
+  const val ICON_SIZE = 112
 
-  /** The display font's characters (esp32/src/graphics.py). */
-  private const val FONT = " -+.:%°,/()'0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜÀÁÉÈÊÍÓÚÑÇ"
+  /** The display font's characters (esp32/src/nav_fonts.py). */
+  private const val FONT = " !#%&'()*+,-./0123456789:;=?°ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyzÄÖÜÀÁÂÉÈÊËÍÎÏÓÔÚÙÛÑÇäöüàáâéèêëíîïóôúùûñç"
 
   private val REPLACEMENTS = mapOf(
-    '’' to "'", '‘' to "'", '–' to "-", '—' to "-", '·' to "-", '→' to "-", '&' to "+", 'Ł' to "L", 'Ø' to "O", 'Æ' to "AE",
+    '’' to "'", '‘' to "'", '–' to "-", '—' to "-", '·' to "-", '→' to "-",
+    'ß' to "ss", 'Ł' to "L", 'ł' to "l", 'Ø' to "O", 'ø' to "o", 'Æ' to "AE", 'æ' to "ae",
   )
 
   private val DISTANCE = """\d+(?:[.,]\d+)?\s?(?:km|m|ft|mi|yd)""".toRegex(RegexOption.IGNORE_CASE)
 
-  /** Capitals the display font has; other accents are dropped. */
+  /** Characters the display font has; other accents are dropped. */
   fun screenText(raw: String): String {
     val result = StringBuilder()
-    // uppercase() also turns ß into SS.
-    for (char in raw.uppercase(Locale.ROOT)) {
+    for (char in raw) {
       val replaced = REPLACEMENTS[char]
       when {
         replaced != null -> result.append(replaced)
@@ -59,24 +58,25 @@ internal object NavFormat {
     return (if (DISTANCE.matches(shortText)) shortText else "") to text
   }
 
-  fun textMessage(distance: String, instruction: String, arrival: String): ByteArray {
-    val text = listOf(distance, instruction, arrival).joinToString("\n") { screenText(it).take(80) }
+  /** `progress` is in thousandths of the route; null if unknown. */
+  fun textMessage(distance: String, instruction: String, arrival: String, progress: Int?): ByteArray {
+    val text = listOf(distance, instruction, arrival).joinToString("\n") { screenText(it).take(80) } +
+      "\n" + (progress?.toString() ?: "")
     return message('T', text.toByteArray(Charsets.UTF_8))
   }
 
-  /** Packs an ICON_SIZE square of alpha values, row by row, to 1 bit per pixel. */
+  /** Packs an ICON_SIZE square of alpha values, row by row, to 4 bits per pixel. */
   fun iconMessage(alpha: IntArray): ByteArray {
-    val stride = (ICON_SIZE + 7) / 8
-    val bits = ByteArray(stride * ICON_SIZE)
+    val stride = (ICON_SIZE + 1) / 2
+    val pixels = ByteArray(stride * ICON_SIZE)
     for (y in 0 until ICON_SIZE) {
       for (x in 0 until ICON_SIZE) {
-        if (alpha[y * ICON_SIZE + x] >= 128) {
-          val index = y * stride + x / 8
-          bits[index] = (bits[index].toInt() or (0x80 shr (x % 8))).toByte()
-        }
+        val shade = (alpha[y * ICON_SIZE + x] * 15 + 127) / 255
+        val index = y * stride + x / 2
+        pixels[index] = (pixels[index].toInt() or (shade shl (if (x % 2 == 0) 4 else 0))).toByte()
       }
     }
-    return message('I', bits)
+    return message('I', pixels)
   }
 
   fun endMessage(): ByteArray = message('E', ByteArray(0))

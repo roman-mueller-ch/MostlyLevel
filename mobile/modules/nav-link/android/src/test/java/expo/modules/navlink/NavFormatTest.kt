@@ -7,10 +7,10 @@ class NavFormatTest {
   private fun hex(bytes: ByteArray) = bytes.joinToString("") { "%02x".format(it) }
 
   @Test
-  fun `text is made of the display's capitals`() {
-    assertEquals("GROSSE STRASSE", NavFormat.screenText("Große  Straße"))
-    assertEquals("RUE DE L'ÉGLISE - A1/E35", NavFormat.screenText("Rue de l’Église – A1/E35"))
-    assertEquals("LÓDZ", NavFormat.screenText("Łódź"))
+  fun `text keeps the display's characters`() {
+    assertEquals("Grosse Strasse", NavFormat.screenText("Große  Straße"))
+    assertEquals("Rue de l'Église - A1/E35", NavFormat.screenText("Rue de l’Église – A1/E35"))
+    assertEquals("Lódz", NavFormat.screenText("Łódź"))
   }
 
   @Test
@@ -29,17 +29,21 @@ class NavFormatTest {
 
   @Test
   fun `the frame is the one the display's tests parse`() {
-    assertEquals("a5540d00323030204d0ac39c420a31383a", hex(NavFormat.textMessage("200 m", "üb", "18:")))
+    assertEquals(
+      "a5541100323030206d0ac3bc620a31383a0a343230",
+      hex(NavFormat.textMessage("200 m", "üb", "18:", 420)),
+    )
   }
 
   @Test
-  fun `the icon has one bit per pixel, leftmost first`() {
-    val alpha = IntArray(96 * 96)
+  fun `the icon has four bits per pixel, leftmost high`() {
+    val alpha = IntArray(112 * 112)
     alpha[0] = 255
-    alpha[9] = 200
-    alpha[96] = 100
+    alpha[1] = 128
+    alpha[112] = 17
     val message = NavFormat.iconMessage(alpha)
-    assertEquals(4 + 1152, message.size)
-    assertEquals("a5498004804000", hex(message.copyOfRange(0, 7)))
+    assertEquals(4 + 6272, message.size)
+    assertEquals("a5498018f800", hex(message.copyOfRange(0, 6)))
+    assertEquals("10", hex(message.copyOfRange(4 + 56, 4 + 57)))
   }
 }

@@ -47,5 +47,7 @@ for file in "$repo_root"/src/*.py; do
 done
 
 cp "$repo_root"/../shared/i18n/lang_*.json "$build_dir/"
+# NAV page font pixels, read a glyph at a time.
+cp "$repo_root/src/nav_fonts.bin" "$build_dir/"
 
 echo "Built $(ls "$build_dir" | wc -l) files in ${build_dir#"$repo_root"/} with $("$python" -m mpy_cross --version)"

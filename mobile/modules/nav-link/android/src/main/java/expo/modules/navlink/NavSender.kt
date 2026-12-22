@@ -230,7 +230,11 @@ internal object NavSender {
     if (characteristic == null || sending != null) return
     val next = when {
       ending -> NavFormat.endMessage()
-      icon != null && !icon.contentEquals(sentIcon) -> icon.also { sentIcon = it }
+      // The display shows an arrow with the text that follows, so resend that.
+      icon != null && !icon.contentEquals(sentIcon) -> icon.also {
+        sentIcon = it
+        sentText = null
+      }
       text != null && !text.contentEquals(sentText) -> text.also { sentText = it }
       else -> null
     } ?: return
