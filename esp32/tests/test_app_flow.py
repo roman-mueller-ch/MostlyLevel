@@ -234,12 +234,16 @@ def test_main_entry_point_runs_app(monkeypatch):
     for module in SRC_MODULES:
         monkeypatch.delitem(sys.modules, module, raising=False)
     monkeypatch.setitem(sys.modules, "app", fake_app)
+    # main.py starts Bluetooth before loading the app: record that order.
+    fake_bluetooth = types.ModuleType("bluetooth")
+    fake_bluetooth.BLE = lambda: types.SimpleNamespace(active=lambda on: calls.append("ble"))
+    monkeypatch.setitem(sys.modules, "bluetooth", fake_bluetooth)
 
     from support.app import SRC
 
     namespace = {"__name__": "__main__"}
     exec(compile((SRC / "main.py").read_text(), "main.py", "exec"), namespace)
-    assert calls == ["run"]
+    assert calls == ["ble", "run"]
     # tools/screenshot.sh calls save_screenshot() in the REPL after Ctrl+C.
     assert namespace["save_screenshot"] is fake_app.save_screenshot
 

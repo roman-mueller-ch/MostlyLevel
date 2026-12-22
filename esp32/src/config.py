@@ -24,7 +24,7 @@ NAV_SERVICE_UUID = "6d6c0001-5e7a-4c3b-9f1d-2a8b7c4e9d10"
 NAV_WRITE_UUID = "6d6c0002-5e7a-4c3b-9f1d-2a8b7c4e9d10"
 NAV_ADVERTISE_INTERVAL_US = 250000
 NAV_MTU = 247
-NAV_ICON_SIZE = 96
+NAV_ICON_SIZE = 112
 # How long the last directions stay after the phone disconnects.
 NAV_LOST_TIMEOUT_MS = 15000
 

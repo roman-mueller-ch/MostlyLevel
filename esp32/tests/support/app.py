@@ -10,6 +10,8 @@ TEXTS = pathlib.Path(__file__).resolve().parents[3] / "shared" / "i18n"
 SRC_MODULES = (
     "config",
     "nav",
+    "nav_fonts",
+    "route_view",
     "i18n",
     "graphics",
     "compositor",
@@ -40,6 +42,7 @@ def load_app(reference_file):
     app = fresh_import("app")
     app.LEVEL_REFERENCE_FILE = str(reference_file)
     app.i18n.TEXT_DIR = str(TEXTS) + "/"
+    app.route_view.FONT_DIR = str(SRC) + "/"
     app.i18n.LANGUAGE_FILE = str(reference_file.parent / "language.cfg")
     app.setup()
     return app

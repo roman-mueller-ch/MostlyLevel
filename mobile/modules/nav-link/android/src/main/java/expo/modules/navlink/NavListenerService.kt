@@ -94,8 +94,15 @@ class NavListenerService : NotificationListenerService() {
     NavSender.update(
       this,
       arrow(notification),
-      NavFormat.textMessage(distance, instruction, field(Notification.EXTRA_SUB_TEXT)),
+      NavFormat.textMessage(distance, instruction, field(Notification.EXTRA_SUB_TEXT), progress(extras)),
     )
+  }
+
+  /** How far along the route, in thousandths. */
+  private fun progress(extras: Bundle): Int? {
+    val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX)
+    if (max <= 0) return null
+    return (extras.getInt(Notification.EXTRA_PROGRESS) * 1000L / max).toInt().coerceIn(0, 1000)
   }
 
   private fun largeIcon(notification: Notification, width: Int?): Bitmap? {

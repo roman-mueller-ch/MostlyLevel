@@ -3,16 +3,17 @@
 [![esp32](https://github.com/roman-mueller-ch/MostlyLevel/actions/workflows/esp32.yml/badge.svg)](https://github.com/roman-mueller-ch/MostlyLevel/actions/workflows/esp32.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**A touchscreen levelling display for campervans.** A small ESP32-S3 display reads a Bluetooth tilt sensor mounted in the van and shows, live, how the van is tilted and how much to lift each wheel to get it level.
+**A touchscreen levelling display for campervans.** A small ESP32-S3 display reads a Bluetooth tilt sensor mounted in the van and shows, live, how the van is tilted and how much to lift each wheel to get it level. On the road it can show Google Maps' turn-by-turn directions from an Android phone.
 
 <p>
   <img src="assets/readme-van-live.png" width="200" alt="ATTITUDE page, VAN view: the van from behind and from the side, tilted like the real van">
   <img src="assets/readme-horizon-live.png" width="200" alt="ATTITUDE page, HORIZON view: aircraft-style virtual horizon">
   <img src="assets/readme-levelling-wedges.png" width="200" alt="LEVELLING page, 2 WEDGES view: the two wheels to lift and by how much">
   <img src="assets/readme-levelling-corners.png" width="200" alt="LEVELLING page, 4 CORNERS view: the lift needed at every wheel">
+  <img src="assets/readme-nav-turn.png" width="200" alt="NAV page: a turn-right arrow, 300 m, the instruction, route progress, and the arrival time">
 </p>
 
-*Screens as drawn by the app (240 × 320 px, shown at 2×). The images are rendered from the app's own drawing code by the desktop tests; a screenshot taken on the device matched them.*
+*Screens as drawn by the app (240 × 320 px, shown at 2×). The images are rendered from the app's own drawing code by the desktop tests; a screenshot taken on the device matched them (before the NAV page existed; its arrow here is a test drawing, the device shows Google's).*
 
 > **Status: working prototype.** It runs in the owner's van (a Fiat Ducato-style campervan) and is used day to day. Several things are still assumptions; see [What is verified](#what-is-verified). This README is also the project's state summary for other tools and assistants (for example, enclosure design in Claude Desktop with Fusion): it describes the code as it is on `main`.
 
@@ -23,6 +24,7 @@
 - [How it works](#how-it-works)
 - [Getting started](#getting-started)
 - [Using MostlyLevel](#using-mostlylevel)
+- [Navigation](#navigation)
 - [Configuration](#configuration)
 - [Development](#development)
 - [What is verified](#what-is-verified)
@@ -42,12 +44,12 @@
 - **Four languages**: English, German, French, Spanish, switchable on the device (hold the language button); the choice survives restarts.
 - **Sensor status**: live, stale, or disconnected state and the sensor's battery level in the header, with clear warnings when data is missing.
 - **Robust for long runs**: automatic Bluetooth reconnection and recovery, and the app restarts the board after repeated errors instead of freezing with a stale "level" picture.
-- **Navigation** (first version, tried with a simulated drive, not yet on the road): while Google Maps navigates on the Android phone, a NAV page shows its turn arrow, instruction, and arrival time, sent by the [app](mobile/README.md#navigation) over Bluetooth.
+- **Navigation**: while Google Maps navigates on an Android phone, a full-screen NAV page shows its turn arrow, the distance, the instruction, route progress, and the arrival time. See [Navigation](#navigation).
 - **Flicker-free drawing**: pages are composited off-screen in strips and sent to the display in one transfer per strip.
 
 ### Android app
 
-An Android app in [`mobile/`](mobile/README.md) does the same job on a phone: it connects directly to the sensor and shows the same pages, with phone-sized graphics, a choice of camper type and colour, and settings for the sensor, the dimensions, and the language. It is a first version; its levelling maths and sensor decoding are tested against the ESP32 code. The sensor accepts one connection at a time, so the phone and the display cannot both be connected.
+An Android app in [`mobile/`](mobile/README.md) does the same job on a phone: it connects directly to the sensor and shows the same pages, with phone-sized graphics, a choice of camper type and colour, and settings for the sensor, the dimensions, and the language. It is a first version; its levelling maths and sensor decoding are tested against the ESP32 code. It also sends the navigation directions to the display. The sensor accepts one connection at a time, so the app and the display cannot both be connected to the sensor; for navigation the phone connects to the display, not to the sensor.
 
 ## Hardware
 
@@ -75,6 +77,7 @@ WT901 sensor ──BLE notify──▶ ble_read.py ──latest sample──▶ 
                                ▲     │                               ├─ vehicle pitch/roll (axis mapping, calibration)
                                └─────┘ reconnect / recover           ├─ ATTITUDE: vans.py (VAN) or the horizon (HORIZON)
 FT5x06 touch ──I2C──▶ touch.py ──taps, long presses────────────────▶ ├─ LEVELLING: corner lift estimates
+Phone app ──BLE write──▶ nav.py ──directions───────────────────────▶ ├─ NAV: route_view.py
                                                                      └─ compositor.py ──strips──▶ ili9341.py ──SPI──▶ LCD
 ```
 
@@ -82,6 +85,7 @@ FT5x06 touch ──I2C──▶ touch.py ──taps, long presses─────
 - Pages are recorded as filled rectangles (plus small bitmaps for pictures such as the vans and the arc), composited into a 240 × 40 strip buffer, and sent strip by strip. Strips whose content did not change are skipped.
 - The vans are vector shapes generated on the desktop (`esp32/tools/make_vans.py` → `esp32/src/van_shapes.py`) and rotated on the board with integer maths, then filled with `framebuf.poly()`.
 - Screen texts come from `shared/i18n/lang_<code>.json`; only the active language is kept in memory.
+- The board is Bluetooth central to the sensor and peripheral to the phone at the same time. Python and the Bluetooth stack share the RAM, which is tight: `main.py` starts Bluetooth before loading the app, and the NAV page's font pixels stay in `nav_fonts.bin` until a letter is needed.
 
 More: [docs/architecture.md](docs/architecture.md) and the decision log in [docs/decisions.md](docs/decisions.md).
 
@@ -127,6 +131,7 @@ You need the display board, a WT901BLE67-style sensor, a USB-C cable, and Python
 | **ATTITUDE → HORIZON** | Virtual horizon, pitch ladder, curved scale, P/R readouts | Same as VAN |
 | **LEVELLING → 2 WEDGES** | The two wheels to lift, with heights in cm, or *NO WEDGES NEEDED* | Tabs switch views |
 | **LEVELLING → 4 CORNERS** | Lift for each wheel | Tabs switch views |
+| **NAV** (only while a route runs) | Turn arrow, distance, instruction, route progress, arrival time | Tap anywhere to leave; the **NAV** menu button returns |
 
 - **Signs**: positive pitch = front higher; positive roll = left side higher. Left and right are as seen facing forward.
 - **HORIZON** follows the aircraft convention as seen from the driver's seat: with the left side high, the horizon rises on the right.
@@ -139,6 +144,19 @@ You need the display board, a WT901BLE67-style sensor, a USB-C cable, and Python
   <img src="assets/readme-de-van-live.png" width="200" alt="VAN view in German">
   <img src="assets/readme-fr-horizon-stale.png" width="200" alt="HORIZON view in French with a stale-data warning">
 </p>
+
+## Navigation
+
+The [Android app](mobile/README.md#navigation) reads Google Maps' navigation notification and sends it to the display over Bluetooth, also with the phone locked.
+
+1. Build and install the app: in `mobile/`, `npx expo run:android --variant release`.
+2. In the app, open **Settings › Navigation** and allow notification access.
+3. Start navigation in Google Maps. The display switches to its NAV page.
+
+- **No map or speed limit**: the notification holds neither.
+- **No pairing**: anything in Bluetooth range can connect to the display and put text on it.
+- **Sensor not needed**: directions show without it.
+- Google can change its notification at any time, which would break this. It has been seen with English Maps on a Pixel 8a only.
 
 ## Configuration
 
@@ -155,7 +173,7 @@ All adjustable values live in [`esp32/src/config.py`](src/config.py), with comme
 | `LANGUAGES`, `DEFAULT_LANGUAGE` | en, de, fr, es; en | Languages offered by the language button |
 | `LONG_PRESS_MS` | 1000 | Hold time for CALIBRATE and the language button |
 
-Screen texts are in `shared/i18n/lang_en.json`, `lang_de.json`, `lang_fr.json`, and `lang_es.json` (shared with the planned Android app). To add a language, copy `lang_en.json` to `lang_<code>.json`, translate it (in uppercase), and add the code to `LANGUAGES`; the tests check that every text fits its space and that the font has every character.
+Screen texts are in `shared/i18n/lang_en.json`, `lang_de.json`, `lang_fr.json`, and `lang_es.json` (the Android app has its own texts in `mobile/src/i18n/`). To add a language, copy `lang_en.json` to `lang_<code>.json`, translate it (in uppercase), and add the code to `LANGUAGES`; the tests check that every text fits its space and that the font has every character.
 
 ## Development
 
@@ -166,6 +184,7 @@ tools/test.sh                 # ruff, MicroPython compile check (mpy-cross), pyt
 tools/test.sh --update-golden # after an intentional visual change; review the image diff
 tools/screenshot.sh [name]    # capture the running display as ../assets/<name>.png
 tools/make_vans.py            # regenerate src/van_shapes.py after editing the van shapes
+tools/make_nav_fonts.py       # regenerate the NAV fonts (needs Pillow and mobile/node_modules)
 tools/readme_images.sh        # refresh ../assets/ from tests/golden/
 ```
 
@@ -183,7 +202,8 @@ tools/readme_images.sh        # refresh ../assets/ from tests/golden/
 | Pitch/roll signs and axis mapping | Confirmed on the installed van (front up = +pitch, left up = +roll) |
 | LEVELLING picks the correct wheels | Confirmed by the owner; the **accuracy** of the lift heights is not yet measured |
 | Battery percentage | One data point (3.85 V = 60 %); other levels unchecked |
-| Stability | Stress runs of 2–6 minutes with constant movement: no errors, steady memory (~54–76 KB free). A multi-hour run is planned |
+| Stability | Stress runs of 2–6 minutes with constant movement: no errors, steady memory (~54–76 KB free). Measured before navigation was added, which uses more memory (about 49 KB of Python heap free with a test route shown). A multi-hour run is planned |
+| Navigation | Seen on the device with a simulated drive (fake GPS positions, 2026-12-22); **not yet tried on the road**, over long runs, or through reconnects |
 | Calibration saved across restarts | Implemented and tested on the desktop; not yet checked on the device |
 | Translations | Drafted by an AI assistant; not yet reviewed by native speakers |
 
@@ -219,6 +239,8 @@ Things to settle before selling MostlyLevel devices (a technical checklist, not 
 | `esp32/src/vans.py`, `esp32/src/van_shapes.py` | Tilted van drawing; generated van shapes |
 | `esp32/src/compositor.py` | Off-screen strip compositing and bitmaps |
 | `esp32/src/graphics.py`, `esp32/src/ili9341.py`, `esp32/src/touch.py` | Drawing helpers and font, display driver, touch reader |
+| `esp32/src/nav.py`, `esp32/src/route_view.py` | Receives directions from the phone; draws the NAV page |
+| `esp32/src/nav_fonts.py`, `esp32/src/nav_fonts.bin` | Generated NAV page fonts |
 | `esp32/src/i18n.py` | Language loading |
 | `esp32/src/config.py` | All settings |
 | `esp32/src/screenshot.py`, `esp32/src/ble_scan.py` | Screenshot writer; standalone BLE scan diagnostic |
@@ -238,4 +260,4 @@ Things to settle before selling MostlyLevel devices (a technical checklist, not 
 
 ## License
 
-MostlyLevel's own code is licensed under the [MIT License](LICENSE). The ILI9341 initialisation values and the bitmap font come from Adafruit's BSD-licensed libraries, the firmware image is MicroPython (MIT, with bundled components under their own licences), and `esp32/reference/` is Espressif's Apache-2.0 board-support code. Details and the required notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+MostlyLevel's own code is licensed under the [MIT License](LICENSE). The ILI9341 initialisation values and the bitmap font come from Adafruit's BSD-licensed libraries, the NAV page's fonts are Barlow (SIL Open Font License), the firmware image is MicroPython (MIT, with bundled components under their own licences), and `esp32/reference/` is Espressif's Apache-2.0 board-support code. Details and the required notices are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
